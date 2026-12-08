@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemini AI Studio - Script to Video</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:#0a0a0f;color:#fff}
+.header{background:linear-gradient(90deg,#4285F4,#9b72cb,#d96570);padding:18px;text-align:center}
+.header h1{font-size:24px}.header p{font-size:13px;opacity:.9}
+.wrap{max-width:950px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:#14141c;border:1px solid #2a2a35;border-radius:18px;padding:16px}
+.card h3{margin-bottom:10px}
+textarea{width:100%;min-height:150px;background:#0a0a0f;border:1px solid #333;border-radius:12px;color:#fff;padding:12px;font-size:15px;outline:none;line-height:1.6}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 14px;border-radius:50px;background:#222;border:1px solid #333;color:#fff;cursor:pointer;font-size:13px}
+.chip.on{background:linear-gradient(90deg,#4285F4,#9b72cb);font-weight:700}
+select{flex:1;padding:12px;border-radius:10px;background:#0a0a0f;color:#fff;border:1px solid #333}
+.btn{padding:14px;border:none;border-radius:12px;font-weight:700;font-size:16px;cursor:pointer}
+.btn-main{background:linear-gradient(90deg,#4285F4,#9b72cb);color:#fff;flex:1}
+.btn-dark{background:#222;color:#fff;flex:1}.btn-green{background:#25D366;color:#000;flex:1}
+.preview{background:#000;border-radius:18px;overflow:hidden;position:relative;display:none;margin:auto;width:100%}
+.preview.shorts{aspect-ratio:9/16;max-width:380px}
+.preview.long{aspect-ratio:16/9}
+#canvas{width:100%;height:100%;display:block}
+.subtitle{position:absolute;bottom:70px;left:0;right:0;text-align:center;padding:0 14px;font-size:21px;font-weight:800;text-shadow:2px 2px 0 #000;line-height:1.35}
+.emotionTag{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.7);padding:6px 12px;border-radius:20px;font-size:12px}
+.musicTag{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.7);padding:6px 12px;border-radius:20px;font-size:12px}
+.progress{height:8px;background:#222;border-radius:10px;overflow:hidden;display:none}
+.progress div{height:100%;background:linear-gradient(90deg,#4285F4,#9b72cb);width:0%;transition:.4s}
+.sceneGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.sceneCard{background:#0a0a0f;border:1px solid #333;border-radius:12px;overflow:hidden}
+.sceneCard img{width:100%;height:110px;object-fit:cover;display:block}
+.sceneCard .info{padding:8px;font-size:12px;color:#ccc;line-height:1.4}
+.sceneCard .emo{font-size:11px;padding:3px 8px;border-radius:20px;display:inline-block;margin-top:4px}
+.tip{font-size:12px;color:#888;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="header"><h1>✨ Gemini AI Studio</h1><p>Script Dalo → AI Image + Voice + Emotion Music → Full Video</p></div>
+
+<div class="wrap">
+<div class="card">
+<h3>1. Script / Prompt Likho</h3>
+<textarea id="script">Ek gaon me Raju rehta tha. Uske paas sirf 100 rupaye the, wo bahut udaas tha. Ek din usne socha, main haar nahi manunga. Usne mehnat ki, aur ek din wo bahut khush hua, kyunki wo apne gaon ka sabse bada YouTuber ban gaya. Sab log uske liye taaliya baja rahe the.</textarea>
+<div class="row" style="margin-top:8px">
+<button class="chip" onclick="setSample('sad')">😢 Sad Sample</button>
+<button class="chip" onclick="setSample('happy')">😊 Happy Sample</button>
+<button class="chip" onclick="setSample('horror')">👻 Horror Sample</button>
+<button class="chip" onclick="setSample('motivation')">🔥 Motivation Sample</button>
+<button class="chip" onclick="setSample('love')">❤️ Love Sample</button>
+</div>
+</div>
+
+<div class="card">
+<h3>2. Image Style - Gemini Jaisa</h3>
+<div class="row" id="styleRow">
+<button class="chip on" onclick="setOpt('style','cartoon',this)">🎨 Cartoon 3D</button>
+<button class="chip" onclick="setOpt('style','cinematic',this)">🎥 Cinematic Real</button>
+<button class="chip" onclick="setOpt('style','anime',this)">🌸 Anime</button>
+<button class="chip" onclick="setOpt('style','realistic',this)">📸 Realistic Photo</button>
+</div>
+</div>
+
+<div class="card">
+<h3>3. Voice + Video Type</h3>
+<div class="row" id="voiceRow">
+<button class="chip on" onclick="setOpt('voice','hindi-male',this)">🇮🇳 Hindi Male</button>
+<button class="chip" onclick="setOpt('voice','hindi-female',this)">🇮🇳 Hindi Female</button>
+<button class="chip" onclick="setOpt('voice','english-male',this)">🇺🇸 English Male</button>
+<button class="chip" onclick="setOpt('voice','english-female',this)">🇺🇸 English Female</button>
+<button class="chip" onclick="setOpt('voice','haryanvi',this)">😎 Haryanvi</button>
+</div>
+<div class="row" style="margin-top:10px">
+<select id="size"><option value="shorts">📱 Shorts 9:16</option><option value="long">🖥️ Long Video 16:9</option></select>
+<select id="musicMode"><option value="auto">🎵 Music: AUTO - Scene ke hisaab se</option><option value="off">🎵 Music: OFF</option></select>
+</div>
+</div>
+
+<div class="card">
+<div class="row">
+<button class="btn btn-main" onclick="generateAll()">✨ GENERATE - Image + Voice + Music</button>
+<button class="btn btn-dark" onclick="stopAll()">⏹️ Roko</button>
+</div>
+<div class="progress" id="progress"><div id="bar"></div></div>
+<p class="tip" id="status">Ready hai. GENERATE dabao, AI khud emotion samjhega.</p>
+<div class="sceneGrid" id="scenes"></div>
+</div>
+
+<div class="preview" id="previewBox">
+<canvas id="canvas" width="720" height="1280"></canvas>
+<div class="emotionTag" id="emoTag">😐 Neutral</div>
+<div class="musicTag" id="musicTag">🎵 Music: -</div>
+<div class="subtitle" id="subtitleText"></div>
+</div>
+
+<div class="card" id="actionCard" style="display:none">
+<div class="row">
+<button class="btn btn-green" onclick="playVideo()">▶️ Preview / Play</button>
+<button class="btn btn-dark" onclick="downloadVideo()">⬇️ Video Download</button>
+</div>
+<p class="tip" id="aiTitle"></p>
+<div class="row" style="margin-top:8px">
+<button class="btn btn-dark" onclick="genTitle()">💡 Title Banao</button>
+<button class="btn btn-dark" onclick="copyTags()">#️⃣ Hashtags Copy</button>
+</div>
+</div>
+
+<div class="card">
+<h3>🧠 AI Emotion System Kaise Kaam Karega?</h3>
+<p class="tip">
+<b>Sad Scene</b> - "udaas, roya, akela, haar, dukh" → Sad Piano Music + Blue Color + Sad Image<br>
+<b>Happy Scene</b> - "khush, jeet, hasa, taaliya, sapna pura" → Happy Music + Bright Color + Happy Image<br>
+<b>Horror Scene</b> - "bhoot, raat, dar, chudail, andhera" → Horror Music + Dark Color + Horror Image<br>
+<b>Motivation Scene</b> - "mehnat, haar nahi, utho, sapna" → Motivation Beat + Orange Color + Power Image<br>
+<b>Love Scene</b> - "pyaar, mohabbat, dil" → Soft Romantic Music + Pink Color
+</p>
+</div>
+</div>
+
+<audio id="bgMusic" loop></audio>
+
+<script>
+let opts={style:'cartoon',voice:'hindi-male'};
+let sentences=[], emotions=[], images=[], current=0, isPlaying=false, utterance=null, recorder=null, chunks=[];
+let audioCtx=null, musicOsc=null, musicTimer=null;
+
+function setOpt(k,v,el){ opts[k]=v; el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); el.classList.add('on'); }
+function setSample(t){
+  const s={
+    sad:"Raju aaj bahut udaas tha. Uske paas paise nahi the, sabne uska mazak udaya. Wo akela baith ke ro raha tha. Uska dil toot gaya tha, use samajh nahi aa raha tha kya kare.",
+    happy:"Aaj Raju bahut khush hai! Uska sapna pura ho gaya. Sab log uske liye taaliya baja rahe hai. Wo has raha hai, naach raha hai. Aaj uski zindagi ka sabse khushi wala din hai.",
+    horror:"Raat ke 12 baje, andhera hi andhera tha. Gaon ke peepal ke ped ke paas koi nahi jata tha. Log kehte the waha bhoot rehta hai. Ramesh ko dar lag raha tha, uske haath kaanp rahe the. Tabhi usne peeche se ek awaaz suni.",
+    motivation:"Haar mat maano! Zindagi me jo gir ke uthta hai, wahi jeet ta hai. Tumhari mehnat ek din rang layegi. Bas utho, lado, aur apna sapna pura karo. Duniya tumhe rok nahi sakti.",
+    love:"Usne pehli baar use dekha, aur dil dhadakne laga. Uske chehre pe muskaan thi, aankhon me pyaar tha. Dono ko samajh aa gaya, yehi saccha pyaar hai. Aaj dono bahut khush hai."
+  }; document.getElementById('script').value=s[t];
+}
+function splitSentences(t){ return t.split(/(?<=[.!?।])\s+/).filter(s=>s.trim().length>2); }
+
+// --- EMOTION DETECTION - GEMINI JAISA ---
+function detectEmotion(text){
+  const t=text.toLowerCase();
+  if(/bhoot|chudail|dar|andhera|raat|khoon|darna|kaanp|aatma/.test(t)) return {name:'Horror',emoji:'👻',music:'Horror Suspense',color:'#1a0000',prompt:'dark horror night ghost scary atmosphere'};
+  if(/udaas|roya|rona|akela|haar|dukh|toot|mazak|paise nahi|rona/.test(t)) return {name:'Sad',emoji:'😢',music:'Sad Piano',color:'#1e3a5f',prompt:'sad lonely boy crying rain emotional'};
+  if(/pyaar|mohabbat|dil|muskaan|shaadi|prem/.test(t)) return {name:'Love',emoji:'❤️',music:'Romantic Soft',color:'#5f1e3a',prompt:'romantic love couple beautiful sunset'};
+  if(/mehnat|haar nahi|utho|lado|sapna|jeet|himmat|koshish/.test(t)) return {name:'Motivation',emoji:'🔥',music:'Motivation Beat',color:'#5f2e00',prompt:'motivational man working hard sunrise powerful'};
+  if(/khush|jeet|has|taaliya|sapna pura|khushi|naach|maza/.test(t)) return {name:'Happy',emoji:'😊',music:'Happy Fun',color:'#14532d',prompt:'happy celebrating people smiling success party'};
+  return {name:'Neutral',emoji:'😐',music:'Soft Background',color:'#111827',prompt:'cinematic village story scene'};
+}
+function stylePrompt(base){
+  if(opts.style==='cartoon') return base+', 3D Pixar cartoon style, colorful, cute character, high quality';
+  if(opts.style==='cinematic') return base+', cinematic movie style, dramatic lighting, 4k film still';
+  if(opts.style==='anime') return base+', anime style, Japanese animation, beautiful';
+  return base+', realistic photo, real person, natural light, 4k photography';
+}
+
+// --- IMAGE GENERATE - Pollinations AI (Free Gemini jaisa) ---
+function makeImageUrl(sentence, emotion, idx){
+  const prompt = stylePrompt(emotion.prompt + ', ' + sentence.slice(0,80));
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=720&height=1280&seed=${idx*7+11}&nologo=true`;
+}
+
+async function generateAll(){
+  const text=document.getElementById('script').value.trim();
+  if(!text){ alert('Pehle script likho'); return; }
+  sentences=splitSentences(text);
+  emotions=sentences.map(detectEmotion);
+  images=[];
+  document.getElementById('progress').style.display='block';
+  document.getElementById('bar').style.width='20%';
+  document.getElementById('status').textContent='AI Emotion samajh raha hai... Image bana raha hai...';
+  const grid=document.getElementById('scenes'); grid.innerHTML='';
+  sentences.forEach((s,i)=>{
+    const e=emotions[i];
+    const url=makeImageUrl(s,e,i);
+    images.push(url);
+    const d=document.createElement('div'); d.className='sceneCard';
+    d.innerHTML=`<img src="${url}" loading="lazy" onerror="this.src='https://picsum.photos/seed/${i}/720/1280'"><div class="info">${s.slice(0,70)}...<br><span class="emo" style="background:${e.color}">${e.emoji} ${e.name} • 🎵 ${e.music}</span></div>`;
+    grid.appendChild(d);
+  });
+  document.getElementById('bar').style.width='100%';
+  document.getElementById('status').textContent=`Ho gaya! ${sentences.length} Scenes ban gaye. Har scene ka Emotion + Music alag hai. Ab Play dabao.`;
+  document.getElementById('previewBox').style.display='block';
+  document.getElementById('previewBox').className='preview '+(document.getElementById('size').value==='shorts'?'shorts':'long');
+  document.getElementById('actionCard').style.display='block';
+  drawScene(0);
+  playVideo();
+}
+
+// --- CANVAS DRAW ---
+function drawScene(idx){
+  const canvas=document.getElementById('canvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const e=emotions[idx]||{color:'#111827',name:'Neutral',emoji:'😐',music:'-'};
+  ctx.fillStyle=e.color; ctx.fillRect(0,0,W,H);
+  const img=new Image(); img.crossOrigin='anonymous';
+  img.onload=()=>{
+    // Ken Burns - Zoom animation jaisa
+    ctx.drawImage(img,0,0,W,H);
+    ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.font='bold 28px sans-serif';
+    ctx.fillText(`${e.emoji} ${e.name}`, W/2, 80);
+    ctx.font='16px sans-serif'; ctx.fillStyle='#ffd93d'; ctx.fillText(`Scene ${idx+1}/${sentences.length} • ${e.music}`, W/2, H-50);
+  };
+  img.onerror=()=>{
+    ctx.fillStyle=e.color; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.font='bold 60px sans-serif'; ctx.fillText(e.emoji, W/2, 300);
+    ctx.font='22px sans-serif'; ctx.fillText(sentences[idx].slice(0,50), W/2, 360);
+  };
+  img.src=images[idx];
+  document.getElementById('emoTag').textContent=`${e.emoji} ${e.name}`;
+  document.getElementById('musicTag').textContent=`🎵 ${e.music}`;
+  document.getElementById('subtitleText').textContent=sentences[idx]||'';
+}
+
+// --- AUTO MUSIC - Scene ke hisaab se ---
+function playMusicFor(emotion){
+  if(document.getElementById('musicMode').value==='off') { stopMusic(); return; }
+  stopMusic();
+  try{
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const freq = emotion.name==='Sad'?220 : emotion.name==='Happy'?523 : emotion.name==='Horror'?110 : emotion.name==='Motivation'?440 : emotion.name==='Love'?330 : 392;
+    const osc=audioCtx.createOscillator(); const gain=audioCtx.createGain();
+    osc.type= emotion.name==='Horror'?'sawtooth':'sine'; osc.frequency.value=freq;
+    gain.gain.value=0.04; osc.connect(gain); gain.connect(audioCtx.destination); osc.start();
+    musicOsc=osc;
+    // Halki si beat ke liye har 1 sec me volume up-down
+    musicTimer=setInterval(()=>{ if(gain) gain.gain.value = 0.02 + Math.random()*0.03; }, 800);
+  }catch(e){}
+}
+function stopMusic(){ if(musicOsc){ try{musicOsc.stop()}catch(e){} musicOsc=null; } if(musicTimer){ clearInterval(musicTimer); musicTimer=null; } if(audioCtx){ try{audioCtx.close()}catch(e){} audioCtx=null; } }
+
+// --- VOICE ---
+function getVoice(){
+  const voices=speechSynthesis.getVoices();
+  const v=opts.voice;
+  if(v==='hindi-male') return voices.find(x=>x.lang.includes('hi'))||voices[0];
+  if(v==='hindi-female') return voices.find(x=>x.lang.includes('hi'))||voices[0];
+  if(v.includes('english')) return voices.find(x=>x.lang.includes('en'))||voices[0];
+  return voices.find(x=>x.lang.includes('hi'))||voices[0];
+}
+function speakSentence(idx, onEnd){
+  if(idx>=sentences.length){ onEnd(); return; }
+  current=idx; drawScene(idx); playMusicFor(emotions[idx]);
+  let text=sentences[idx];
+  if(opts.voice==='haryanvi') text=text.replace(/hai/g,'s hai');
+  utterance=new SpeechSynthesisUtterance(text);
+  utterance.voice=getVoice();
+  utterance.lang=opts.voice.includes('hindi')||opts.voice==='haryanvi'?'hi-IN':'en-IN';
+  utterance.rate=1; utterance.pitch=opts.voice.includes('female')?1.2:0.9;
+  utterance.onend=()=>{ if(isPlaying) speakSentence(idx+1, onEnd); };
+  speechSynthesis.speak(utterance);
+  document.getElementById('status').textContent=`▶️ Scene ${idx+1} - ${emotions[idx].emoji} ${emotions[idx].name} | 🎵 ${emotions[idx].music} | Bol raha hai...`;
+}
+function playVideo(){
+  if(sentences.length===0){ alert('Pehle GENERATE dabao'); return; }
+  stopAll(); isPlaying=true;
+  try{ const canvas=document.getElementById('canvas'); const stream=canvas.captureStream(30); recorder=new MediaRecorder(stream,{mimeType:'video/webm'}); chunks=[]; recorder.ondataavailable=e=>{ if(e.data.size>0) chunks.push(e.data); }; recorder.start(); }catch(e){}
+  speakSentence(0,()=>{ isPlaying=false; stopMusic(); if(recorder && recorder.state==='recording') recorder.stop(); document.getElementById('status').textContent='Video khatam! Ab Download Karo.'; });
+}
+function stopAll(){ isPlaying=false; speechSynthesis.cancel(); stopMusic(); if(recorder && recorder.state==='recording') recorder.stop(); }
+function downloadVideo(){
+  if(chunks.length===0){ alert('Pehle Play karo, fir Download hoga. Agar na ho to screen recording se record kar lo.'); return; }
+  const blob=new Blob(chunks,{type:'video/webm'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='gemini-ai-video.webm'; a.click();
+  alert('Download ho gaya!');
+}
+function genTitle(){
+  const t=document.getElementById('script').value.slice(0,40);
+  document.getElementById('aiTitle').textContent='AI Titles: \n😱 '+t+'... | Aisa Koi Nahi Bataega\n🔥 '+t+' - Ye Kahani Badal Degi\n🤯 Kya Aapko Pata Hai? '+t;
+}
+function copyTags(){ navigator.clipboard.writeText('#shorts #viral #trending #ai #gemini #hindikahani #motivation #facts'); alert('Hashtags copy ho gaye'); }
+</script>
+</body>
+</html>
